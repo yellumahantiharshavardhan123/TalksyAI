@@ -6,7 +6,15 @@
     "build": "turbo run build",
     "test": "turbo run test",
     "lint": "turbo run lint",
-    "dev": "turbo run dev"
+    "dev": "turbo run dev",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:restart": "docker compose down && docker compose up -d",
+    "docker:logs": "docker compose logs -f",
+    "docker:status": "docker compose ps",
+    "db:connect": "docker compose exec postgres psql -U talksy_admin -d talksy_db",
+    "redis:connect": "docker compose exec redis redis-cli -a talksy_dev_redis_password",
+    "health": "docker compose ps && docker compose exec postgres pg_isready -U talksy_admin -d talksy_db && docker compose exec redis redis-cli -a talksy_dev_redis_password ping"
   },
   "devDependencies": {
     "turbo": "latest",
