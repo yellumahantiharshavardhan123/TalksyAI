@@ -1,0 +1,78 @@
+version: '3.8'
+
+# -----------------------------------------------------------------------------
+# TalksyAI Local Development Services
+# Includes only foundational data stores (PostgreSQL and Redis).
+# No application or AI services are included per requirements.
+# -----------------------------------------------------------------------------
+
+# Dedicated custom Docker network for local development to ensure isolated communication
+networks:
+  talksy_network:
+    driver: bridge
+    name: talksy_network
+
+# Named volumes to persist database and cache data across container restarts
+volumes:
+  postgres_data:
+    name: postgres_data
+  redis_data:
+    name: redis_data
+
+services:
+  # PostgreSQL Database Service
+  postgres:
+    image: postgres:17-alpine
+    container_name: talksy_postgres
+    restart: unless-stopped
+    labels:
+      project: talksyai
+      service: postgres
+    # Load environment variables from the root .env file
+    env_file:
+      - ../.env
+    environment:
+      # Fallback values are provided using the ${VAR:-default} syntax
+      POSTGRES_USER: ${POSTGRES_USER:-talksy_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-talksy_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-talksy_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - talksy_network
+    healthcheck:
+      # Verifies the database is ready to accept connections
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-talksy_admin} -d ${POSTGRES_DB:-talksy_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  # Redis Cache Service
+  redis:
+    image: redis:7-alpine
+    container_name: talksy_redis
+    restart: unless-stopped
+    labels:
+      project: talksyai
+      service: redis
+    # Start Redis with password authentication (production-like setup)
+    command: redis-server --requirepass ${REDIS_PASSWORD:-talksy_dev_redis_password}
+    # Load environment variables from the root .env file
+    env_file:
+      - ../.env
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - talksy_network
+    healthcheck:
+      # Verifies Redis is responding to pings, accounting for authentication
+      test: ["CMD", "redis-cli", "--no-auth-warning", "-a", "${REDIS_PASSWORD:-talksy_dev_redis_password}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
